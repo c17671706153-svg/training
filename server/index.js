@@ -118,11 +118,22 @@ async function callBigModelAPI(messages, systemPrompt = '', responseFormat = nul
 
     return content;
   } catch (error) {
+    if (error.code === 'ECONNABORTED') {
+      throw new Error('网络请求超时：AI 响应过慢或互联网连接不稳定，请检查网络。');
+    }
+    if (error.code === 'ENOTFOUND' || error.code === 'EAI_AGAIN') {
+      throw new Error('无法解析服务器地址：请检查您的互联网连接或 DNS 设置。');
+    }
+    if (error.code === 'ECONNREFUSED') {
+      throw new Error('服务器拒绝连接：请确认 API 地址是否正确或网络代理是否有误。');
+    }
+
     console.error('Big Model API 调用错误:', {
       status: error.response?.status,
       statusText: error.response?.statusText,
       data: error.response?.data,
-      message: error.message
+      message: error.message,
+      code: error.code
     });
 
     // 提供更详细的错误信息
@@ -133,7 +144,7 @@ async function callBigModelAPI(messages, systemPrompt = '', responseFormat = nul
         || 'API 调用失败';
       throw new Error(`${error.response.status}: ${errorMsg}`);
     } else if (error.request) {
-      throw new Error('无法连接到 API 服务器，请检查 API_URL 配置');
+      throw new Error('无法连接到 API 服务器：互联网连接已中断或 API 地址不可达。');
     } else {
       throw new Error(error.message || 'API 调用失败');
     }
@@ -472,8 +483,12 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 TMS 后端服务器运行在 http://localhost:${PORT}`);
-  console.log(`📝 API Key 已配置: ${API_KEY ? '是' : '否'}`);
-  console.log(`🌐 API URL: ${API_URL}`);
-});
+if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`🚀 TMS 后端服务器运行在 http://localhost:${PORT}`);
+    console.log(`📝 API Key 已配置: ${API_KEY ? '是' : '否'}`);
+    console.log(`🌐 API URL: ${API_URL}`);
+  });
+}
+
+export default app;

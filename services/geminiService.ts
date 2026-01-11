@@ -2,7 +2,7 @@ import { Goal, Assessment, UserProfile, TrainingSession, WeekPlanOutline, Traini
 
 // 后端 API 基础 URL
 // @ts-ignore
-const API_BASE_URL = (import.meta as any).env.VITE_API_URL || 'http://localhost:3001';
+const API_BASE_URL = (import.meta as any).env.VITE_API_URL || (import.meta as any).env.PROD ? '' : 'http://localhost:3001';
 
 export const generateTrainingPlan = async (
   mode: 'WEEK_OUTLINE' | 'DAY_DETAIL' | 'GOAL_DECOMP',
